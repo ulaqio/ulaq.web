@@ -1,5 +1,5 @@
 {
-  "name": "@ulaqio/web",
+  "name": "@ulaq.io/web",
   "version": "1.0.0",
   "description": "Official Ulaq Web SDK — WebCrypto HMAC-SHA256 device registration, userId fan-out, server-verified topic subscribe, receipts, and inbox.",
   "license": "MIT",

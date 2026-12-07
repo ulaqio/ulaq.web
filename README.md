@@ -1,7 +1,7 @@
-# Ulaq Web SDK (`@ulaqio/web`)
+# Ulaq Web SDK (`@ulaq.io/web`)
 
 [![CI](https://github.com/ulaqio/ulaq.web/actions/workflows/ci.yml/badge.svg)](https://github.com/ulaqio/ulaq.web/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/%40ulaqio%2Fweb)](https://www.npmjs.com/package/@ulaqio/web)
+[![npm](https://img.shields.io/npm/v/%40ulaq.io%2Fweb)](https://www.npmjs.com/package/@ulaq.io/web)
 [![Bundle Size](https://img.shields.io/badge/gzip-~3.2%20KB-22c55e)](dist/ulaq.js)
 [![TypeScript](https://img.shields.io/badge/TypeScript-included-0ea5e9)](src/ulaq.d.ts)
 [![License: MIT](https://img.shields.io/badge/license-MIT-zinc)](LICENSE)
@@ -27,11 +27,11 @@ Official zero-dependency Web SDK for **[Ulaq](https://ulaq.io)** — a self-mana
 ### npm (Vite, Next.js, React, Vue, Svelte)
 
 ```bash
-npm install @ulaqio/web
+npm install @ulaq.io/web
 ```
 
 ```ts
-import Ulaq from '@ulaqio/web';
+import Ulaq from '@ulaq.io/web';
 ```
 
 ### CDN Script Tag (Vanilla HTML / Service Worker)
@@ -51,7 +51,7 @@ Find your **Project ID (PID)** under *Settings* and your **Stats Key** under *Ke
 ```ts
 import { initializeApp } from 'firebase/app';
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
-import Ulaq from '@ulaqio/web';
+import Ulaq from '@ulaq.io/web';
 
 const app = initializeApp({
   apiKey: 'YOUR_FIREBASE_API_KEY',

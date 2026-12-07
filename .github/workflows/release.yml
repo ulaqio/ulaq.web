@@ -31,7 +31,7 @@ jobs:
       - run: npm test
       - name: Verify dist artifacts are up to date
         run: git diff --exit-code dist/
-      - name: Publish @ulaqio/web to npm with provenance
+      - name: Publish @ulaq.io/web to npm with provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public
