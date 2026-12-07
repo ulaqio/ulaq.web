@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ulaq Web SDK — Vanilla HTML Example</title>
+    <script src="https://cdn.ulaq.io/js/ulaq.js"></script>
+  </head>
+  <body>
+    <h1>Ulaq Web SDK Demo</h1>
+    <pre id="out">Initializing...</pre>
+
+    <script>
+      const out = document.getElementById('out');
+
+      const clientId = Ulaq.init({
+        projectId: 'YOUR_PROJECT_ID',
+        statsKey: 'YOUR_STATS_KEY',
+        isTestDevice: true,
+      });
+
+      out.textContent = 'Initialized clientId: ' + clientId;
+
+      // Example: bind logged-in user and fetch last 7 days inbox
+      async function demo() {
+        await Ulaq.identify('user_42');
+        const items = await Ulaq.inbox();
+        out.textContent += '\nInbox items: ' + JSON.stringify(items, null, 2);
+      }
+    </script>
+  </body>
+</html>

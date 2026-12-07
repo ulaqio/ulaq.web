@@ -1,0 +1,50 @@
+{
+  "name": "@ulaqio/web",
+  "version": "1.0.0",
+  "description": "Official Ulaq Web SDK — WebCrypto HMAC-SHA256 device registration, userId fan-out, server-verified topic subscribe, receipts, and inbox.",
+  "license": "MIT",
+  "homepage": "https://ulaq.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ulaqio/ulaq.web.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ulaqio/ulaq.web/issues"
+  },
+  "keywords": [
+    "ulaq",
+    "push-notifications",
+    "fcm",
+    "firebase",
+    "web-push",
+    "notifications"
+  ],
+  "main": "./dist/ulaq.cjs",
+  "module": "./dist/ulaq.mjs",
+  "browser": "./dist/ulaq.js",
+  "types": "./dist/ulaq.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/ulaq.d.ts",
+      "import": "./dist/ulaq.mjs",
+      "require": "./dist/ulaq.cjs",
+      "browser": "./dist/ulaq.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/ulaq.test.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "terser": "^5.44.0"
+  }
+}
