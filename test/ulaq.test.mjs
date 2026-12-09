@@ -142,18 +142,33 @@ test('identify binds userId and logout unlinks with empty userId', async () => {
   assert.equal(JSON.parse(calls[1].init.body).userId, '');
 });
 
-test('subscribe and unsubscribe call /topic with proper op', async () => {
+test('subscribe and unsubscribe call /topic with proper op and FID support', async () => {
   const calls = [];
   const { Ulaq } = loadBrowserBundle(async (url, init) => {
     calls.push({ url, init });
     return { status: 200, ok: true, headers: new Headers(), text: async () => '{"status":true}' };
   });
 
+  const validFid = 'dK3x9aB2cE4fG5hI6jK7lM';
   Ulaq.init({ projectId: 'proj_1', statsKey: 'sec_1' });
-  await Ulaq.subscribe({ token: 'tok', topic: 'news' });
-  await Ulaq.unsubscribe({ token: 'tok', topic: 'news' });
-  assert.equal(JSON.parse(calls[0].init.body).op, 'sub');
-  assert.equal(JSON.parse(calls[1].init.body).op, 'unsub');
+  assert.equal(Ulaq.isFid(validFid), true);
+  assert.equal(Ulaq.isFid('short-random-token-123'), false);
+
+  await Ulaq.syncFid(validFid);
+  assert.equal(JSON.parse(calls[0].init.body).fid, validFid);
+  assert.equal(JSON.parse(calls[0].init.body).token, undefined);
+
+  // Subsequent identify() preserves persisted FID in /hi payload.
+  await Ulaq.identify('user_42');
+  assert.equal(JSON.parse(calls[1].init.body).fid, validFid);
+  assert.equal(JSON.parse(calls[1].init.body).userId, 'user_42');
+
+  await Ulaq.subscribe({ fid: validFid, topic: 'news' });
+  await Ulaq.unsubscribe({ token: 'legacy-tok', topic: 'news' });
+  assert.equal(JSON.parse(calls[2].init.body).fid, validFid);
+  assert.equal(JSON.parse(calls[2].init.body).op, 'sub');
+  assert.equal(JSON.parse(calls[3].init.body).token, 'legacy-tok');
+  assert.equal(JSON.parse(calls[3].init.body).op, 'unsub');
 });
 
 test('ESM and CJS bundles export Ulaq cleanly', async () => {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Added full **Firebase Installation ID (FID)** support alongside legacy FCM registration tokens during Google's migration window.
+- Added `Ulaq.isFid()`, `Ulaq.syncFid()`, `Ulaq.syncRegistration()`, and `fid` option on `hello()`, `subscribe()`, and `unsubscribe()`.
+- Persisted the latest synced FID/token in `localStorage` so follow-up `identify()`, `logout()`, and `setTestDevice()` calls retain registration state.
+- `/hi` and `/topic` payloads automatically emit `"fid"` for 22-character FIDs and `"token"` for legacy FCM tokens.
+
 ## 1.0.0
 
 - Initial standalone release of `@ulaq.io/web` (ESM, CJS, TypeScript types, and minified CDN bundle `dist/ulaq.js`).

@@ -14,7 +14,12 @@ export interface UlaqInitOptions {
 }
 
 export interface UlaqHelloOptions {
-  /** Firebase Web SDK FCM registration token. */
+  /** Firebase Installation ID (FID) for direct-send targeting (recommended). */
+  fid?: string;
+  /**
+   * Legacy Firebase Web SDK FCM registration token.
+   * @deprecated Prefer `fid` when using Firebase Installation IDs; kept for migration compatibility.
+   */
   token?: string;
 }
 
@@ -26,8 +31,13 @@ export interface UlaqReceiptOptions {
 }
 
 export interface UlaqTopicOptions {
-  /** Firebase Web SDK FCM registration token. */
-  token: string;
+  /** Firebase Installation ID (FID) (recommended). */
+  fid?: string;
+  /**
+   * Legacy Firebase Web SDK FCM registration token.
+   * @deprecated Prefer `fid` when using Firebase Installation IDs; kept for migration compatibility.
+   */
+  token?: string;
   /** Existing project topic key. */
   topic: string;
 }
@@ -54,6 +64,9 @@ export interface UlaqClient {
   logout(): Promise<unknown>;
   isTestDevice(): boolean;
   setTestDevice(enabled: boolean): Promise<unknown>;
+  isFid(value: string): boolean;
+  syncFid(fid: string): Promise<unknown>;
+  syncRegistration(input?: string | UlaqHelloOptions): Promise<unknown>;
   hello(options?: UlaqHelloOptions): Promise<unknown>;
   receipt(options: UlaqReceiptOptions): Promise<unknown>;
   inbox(): Promise<InboxItem[]>;

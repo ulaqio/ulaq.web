@@ -15,7 +15,8 @@ Official zero-dependency Web SDK for **[Ulaq](https://ulaq.io)** — a self-mana
 ## Features
 
 - **Zero Runtime Dependencies:** Uses native WebCrypto (`SubtleCrypto` HMAC-SHA256) and `fetch` — only ~8.7 KB minified (~3.2 KB gzipped).
-- **Server-Verified Web Topic Subscription:** Because the Firebase Web SDK cannot subscribe to FCM topics directly from browsers, `Ulaq.subscribe()` and `Ulaq.unsubscribe()` perform HMAC-signed, Firebase-validated topic operations via `stats.ulaq.io`.
+- **FCM FID + Legacy Token Support:** Works with both **Firebase Installation IDs (FIDs)** (`Ulaq.syncFid()`, `{ fid }`) and legacy FCM registration tokens (`{ token }`) throughout Google's migration window.
+- **Server-Verified Web Topic Subscription:** Because the Firebase Web SDK cannot subscribe to FCM topics directly from browsers, `Ulaq.subscribe()` and `Ulaq.unsubscribe()` perform HMAC-signed, Firebase-validated topic operations via `stats.ulaq.io` (routing FIDs via FCM v1 `topicSubscriptions` and legacy tokens via IID).
 - **Multi-Device `userId` Fan-out:** Bind logged-in users via `Ulaq.identify()` and unlink cleanly via `Ulaq.logout()`.
 - **ESM, CommonJS, TypeScript & CDN:** Works in Vite, Next.js, React, Vue, Svelte, Service Workers, or via a single `<script>` tag.
 - **24h Deduplication & Offline Queue:** Deduplicates unchanged `/hi` calls for 24 hours, persists failed receipts up to 48 hours, and flushes automatically when the browser fires `online`.
@@ -148,9 +149,11 @@ See ready-to-use files in [`examples/`](examples/).
 | Method | Description |
 |---|---|
 | `Ulaq.init({ projectId, statsKey, ... })` | Initializes SDK, attaches `online` flush hook, returns persistent `clientId`. |
-| `Ulaq.hello({ token? })` | Registers install and syncs FCM token (24h fingerprint deduped). |
-| `Ulaq.subscribe({ token, topic })` | Subscribes FCM web token to an existing project topic via `stats.ulaq.io`. |
-| `Ulaq.unsubscribe({ token, topic })` | Unsubscribes FCM web token from a project topic. |
+| `Ulaq.hello({ fid?, token? })` | Registers install and syncs FID or legacy FCM token (24h fingerprint deduped). |
+| `Ulaq.syncFid(fid)` / `Ulaq.syncRegistration(...)` | Syncs a Firebase Installation ID (FID) or auto-routes FID / legacy token via `/hi`. |
+| `Ulaq.isFid(value)` | Returns `true` when `value` matches the 22-character Firebase Installation ID format. |
+| `Ulaq.subscribe({ fid?, token?, topic })` | Subscribes a web FID or legacy FCM token to an existing project topic via `stats.ulaq.io`. |
+| `Ulaq.unsubscribe({ fid?, token?, topic })` | Unsubscribes a web FID or legacy FCM token from a project topic. |
 | `Ulaq.identify(userId)` | Binds browser install to `userId` (1..128 chars) and syncs `/hi`. |
 | `Ulaq.logout()` | Unlinks `userId` and syncs `/hi` with `"userId": ""`. |
 | `Ulaq.receipt({ nid, status })` | Reports `1` (delivered) or `2` (opened) receipt with `keepalive: true`. |

@@ -5,17 +5,24 @@ function createUlaq(root) {
   var sendBaseUrl = 'https://send.ulaq.io';
   var projectId = '';
   var statsKey = '';
-  var sdkVersion = '1.0.0';
+  var sdkVersion = '1.1.0';
+  var fidPattern = /^[cdef][A-Za-z0-9_-]{21}$/;
   var isTestDeviceKey = 'ulaq.is_test_device';
   var isTestDeviceFlag = false;
   var userIdKey = 'ulaq.user_id';
   var userIdClearedKey = 'ulaq.user_id_cleared';
+  var registrationKey = 'ulaq.registration';
   var memoryUserId = '';
   var memoryUserIdCleared = false;
+  var memoryRegistration = '';
   var onlineHookAttached = false;
 
   function trim(value) {
     return value == null ? '' : String(value).trim();
+  }
+
+  function isFid(value) {
+    return fidPattern.test(trim(value));
   }
 
   function requireInit() {
@@ -183,11 +190,36 @@ function createUlaq(root) {
     }
   }
 
+  function readRegistration() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        var raw = trim(localStorage.getItem(registrationKey));
+        if (raw) return raw;
+      }
+    } catch (error) {
+      /* ServiceWorker or private mode */
+    }
+    return memoryRegistration;
+  }
+
+  function writeRegistration(value) {
+    var clean = trim(value);
+    if (!clean) return;
+    memoryRegistration = clean;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(registrationKey, clean);
+      }
+    } catch (error) {
+      /* ServiceWorker or private mode */
+    }
+  }
+
   function helloFingerprint(payload) {
     var canonical = [
       projectId,
       payload.clientId || '',
-      payload.token || '',
+      payload.fid || payload.token || '',
       payload.locale || '',
       payload.isEmulator ? '1' : '0',
       payload.debugMode ? '1' : '0',
@@ -346,7 +378,6 @@ function createUlaq(root) {
     var keepalive = false;
     if (item.kind === 'hello') {
       payload = deviceFields({ token: item.token });
-      if (!payload.token) delete payload.token;
       path = '/' + projectId + '/hi';
     } else {
       payload = {
@@ -512,6 +543,9 @@ function createUlaq(root) {
   function deviceFields(extra) {
     var nav = root.navigator || {};
     var currentUserId = readUserId();
+    var reg = extra && (extra.fid || extra.token)
+      ? trim(extra.fid || extra.token)
+      : '';
     var out = {
       clientId: clientId(),
       platform: 'web',
@@ -525,8 +559,14 @@ function createUlaq(root) {
       appVersion: '0',
       brand: 'web',
       model: nav.userAgent ? String(nav.userAgent).slice(0, 120) : 'web',
-      token: extra && extra.token ? trim(extra.token) : undefined,
     };
+    if (reg) {
+      if (isFid(reg)) {
+        out.fid = reg;
+      } else {
+        out.token = reg;
+      }
+    }
     if (currentUserId) {
       out.userId = currentUserId;
     } else if (readUserIdCleared()) {
@@ -626,12 +666,15 @@ function createUlaq(root) {
     hello: function (options) {
       requireInit();
       options = options || {};
-      var token = options.token ? trim(options.token) : undefined;
-      var payload = deviceFields({ token: token });
-      if (!payload.token) delete payload.token;
+      var explicit = trim(options.fid) || trim(options.token);
+      if (explicit) {
+        writeRegistration(explicit);
+      }
+      var registration = explicit || readRegistration() || undefined;
+      var payload = deviceFields({ token: registration });
       var item = {
         kind: 'hello',
-        token: token,
+        token: registration,
         at: Date.now(),
       };
       return helloFingerprint(payload).then(function (hash) {
@@ -704,6 +747,29 @@ function createUlaq(root) {
       });
     },
 
+    isFid: isFid,
+
+    syncFid: function (fid) {
+      var clean = trim(fid);
+      if (!clean) {
+        return Promise.reject(new Error('fid required'));
+      }
+      return Ulaq.hello({ fid: clean });
+    },
+
+    syncRegistration: function (input) {
+      if (typeof input === 'string') {
+        var clean = trim(input);
+        if (!clean) {
+          return Promise.reject(new Error('fid or token required'));
+        }
+        return isFid(clean)
+          ? Ulaq.hello({ fid: clean })
+          : Ulaq.hello({ token: clean });
+      }
+      return Ulaq.hello(input || {});
+    },
+
     subscribe: function (options) {
       return topic(options, 'sub');
     },
@@ -715,16 +781,21 @@ function createUlaq(root) {
 
   function topic(options, op) {
     options = options || {};
-    var token = trim(options.token);
+    var reg = trim(options.fid) || trim(options.token);
     var name = trim(options.topic);
-    if (!token || !name) {
-      return Promise.reject(new Error('token and topic required'));
+    if (!reg || !name) {
+      return Promise.reject(new Error('fid or token and topic required'));
     }
-    return post(statsBaseUrl, '/' + projectId + '/topic', {
-      token: token,
+    var body = {
       topic: name,
       op: op,
-    });
+    };
+    if (isFid(reg)) {
+      body.fid = reg;
+    } else {
+      body.token = reg;
+    }
+    return post(statsBaseUrl, '/' + projectId + '/topic', body);
   }
 
   return Ulaq;
