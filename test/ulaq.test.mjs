@@ -152,6 +152,7 @@ test('subscribe and unsubscribe call /topic with proper op and FID support', asy
   const validFid = 'dK3x9aB2cE4fG5hI6jK7lM';
   Ulaq.init({ projectId: 'proj_1', statsKey: 'sec_1' });
   assert.equal(Ulaq.isFid(validFid), true);
+  assert.equal(Ulaq.isFid('cqQdF_tJux8'), true);
   assert.equal(Ulaq.isFid('short-random-token-123'), false);
 
   await Ulaq.syncFid(validFid);

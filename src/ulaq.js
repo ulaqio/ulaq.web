@@ -5,8 +5,8 @@ function createUlaq(root) {
   var sendBaseUrl = 'https://send.ulaq.io';
   var projectId = '';
   var statsKey = '';
-  var sdkVersion = '1.1.0';
-  var fidPattern = /^[cdef][A-Za-z0-9_-]{21}$/;
+  var sdkVersion = '1.1.1';
+  var fidPattern = /^(?:[A-Za-z0-9_-]{11}|[cdef][A-Za-z0-9_-]{21})$/;
   var isTestDeviceKey = 'ulaq.is_test_device';
   var isTestDeviceFlag = false;
   var userIdKey = 'ulaq.user_id';
