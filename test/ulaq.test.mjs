@@ -95,6 +95,10 @@ test('receipt validates nid and status and sends opened immediately', async () =
   assert.equal(calls[0].url, 'https://stats.ulaq.io/v1/proj_1/n/order-99');
   assert.equal(calls[0].init.keepalive, true);
   assert.equal(JSON.parse(calls[0].init.body).status, 2);
+
+  // Duplicate receipt for same (nid, status) within 48h is deduped client-side.
+  await Ulaq.receipt({ nid: 'order-99', status: 2 });
+  assert.equal(calls.length, 1);
 });
 
 test('inbox parses both items object envelope and bare list', async () => {

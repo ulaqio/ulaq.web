@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Added 48-hour persistent client-side receipt deduplication (`ulaq.sent_receipts` with in-memory fallback for Service Workers) and in-flight pending-queue guarding so duplicate `delivered`/`opened` calls are suppressed cleanly.
+
 ## 1.1.1
 
 - Accepted 11-character legacy Firebase Instance IDs alongside 22-character FIDs in `Ulaq.isFid()`.

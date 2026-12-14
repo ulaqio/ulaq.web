@@ -5,7 +5,7 @@ function createUlaq(root) {
   var sendBaseUrl = 'https://send.ulaq.io';
   var projectId = '';
   var statsKey = '';
-  var sdkVersion = '1.1.1';
+  var sdkVersion = '1.2.0';
   var fidPattern = /^(?:[A-Za-z0-9_-]{11}|[cdef][A-Za-z0-9_-]{21})$/;
   var isTestDeviceKey = 'ulaq.is_test_device';
   var isTestDeviceFlag = false;
@@ -87,12 +87,15 @@ function createUlaq(root) {
 
   var retryDelaysSeconds = [30, 120, 600, 1800, 3600];
   var maxPending = 200;
+  var maxSentReceipts = 200;
   var pendingMaxAgeMs = 48 * 60 * 60 * 1000;
   var helloTtlMs = 24 * 60 * 60 * 1000;
   var pendingStorageKey = 'ulaq.pending_queue';
+  var sentReceiptsKey = 'ulaq.sent_receipts';
   var helloHashKey = 'ulaq.hello_hash';
   var helloSentAtKey = 'ulaq.hello_sent_at';
   var memoryPending = [];
+  var memorySentReceipts = {};
   var memoryHelloHash = '';
   var memoryHelloSentAt = 0;
   var inFlightHelloHash = '';
@@ -321,6 +324,72 @@ function createUlaq(root) {
     return a.kind === 'hello' || (a.nid === b.nid && a.status === b.status);
   }
 
+  function readSentReceipts() {
+    var now = Date.now();
+    var map = memorySentReceipts;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        var raw = localStorage.getItem(sentReceiptsKey);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            map = parsed;
+          }
+        }
+      }
+    } catch (error) {
+      /* ServiceWorker or private mode */
+    }
+    var out = {};
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var ts = map[k];
+      if (typeof ts === 'number' && ts > 0 && now - ts < pendingMaxAgeMs) {
+        out[k] = ts;
+      }
+    }
+    return out;
+  }
+
+  function markReceiptSent(nid, status) {
+    if (!nid) return;
+    var map = readSentReceipts();
+    map[nid + ':' + status] = Date.now();
+    var entries = Object.keys(map).map(function (k) {
+      return [k, map[k]];
+    });
+    if (entries.length > maxSentReceipts) {
+      entries.sort(function (a, b) {
+        return b[1] - a[1];
+      });
+      entries = entries.slice(0, maxSentReceipts);
+    }
+    var next = {};
+    for (var i = 0; i < entries.length; i++) {
+      next[entries[i][0]] = entries[i][1];
+    }
+    memorySentReceipts = next;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(sentReceiptsKey, JSON.stringify(next));
+      }
+    } catch (error) {
+      /* ServiceWorker or private mode */
+    }
+  }
+
+  function isReceiptRecorded(item) {
+    if (!item || item.kind !== 'receipt' || !item.nid) return false;
+    var sent = readSentReceipts();
+    if (sent[item.nid + ':' + item.status]) return true;
+    var existing = readPending();
+    for (var i = 0; i < existing.length; i++) {
+      if (samePending(existing[i], item)) return true;
+    }
+    return false;
+  }
+
   function enqueuePending(item) {
     var existing = readPending();
     var match = null;
@@ -373,6 +442,10 @@ function createUlaq(root) {
   }
 
   function sendPendingItem(item) {
+    if (item.kind === 'receipt' && item.nid && readSentReceipts()[item.nid + ':' + item.status]) {
+      removePending(item);
+      return Promise.resolve(null);
+    }
     var payload;
     var path;
     var keepalive = false;
@@ -402,6 +475,7 @@ function createUlaq(root) {
               return res;
             });
         }
+        markReceiptSent(item.nid, item.status);
         return res;
       },
       function (err) {
@@ -409,6 +483,9 @@ function createUlaq(root) {
         var retryable = !code || code === 408 || code === 429 || code >= 500;
         if (!retryable) {
           removePending(item);
+          if (item.kind === 'receipt') {
+            markReceiptSent(item.nid, item.status);
+          }
           throw err;
         }
         enqueuePending(item);
@@ -723,6 +800,9 @@ function createUlaq(root) {
         status: status,
         at: Date.now(),
       };
+      if (isReceiptRecorded(item)) {
+        return Promise.resolve(null);
+      }
       // Spread delivered receipts across 0-15s (within ServiceWorker 30s waitUntil window).
       var delayMs = status === 1 ? Math.floor(Math.random() * 15000) : 0;
       return submitItem(item, delayMs);
