@@ -99,6 +99,23 @@ test('receipt validates nid and status and sends opened immediately', async () =
   // Duplicate receipt for same (nid, status) within 48h is deduped client-side.
   await Ulaq.receipt({ nid: 'order-99', status: 2 });
   assert.equal(calls.length, 1);
+
+  // Backend-aligned nid characters ('.' and ':') are accepted; dot-segments rejected.
+  await assert.rejects(() => Ulaq.receipt({ nid: '..', status: 2 }));
+  await assert.rejects(() => Ulaq.receipt({ nid: '.', status: 2 }));
+  await Ulaq.receipt({ nid: 'order.42:v1', status: 2 });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, 'https://stats.ulaq.io/v1/proj_1/n/order.42:v1');
+
+  // Prototype-key names must not collide with Object.prototype in dedup maps.
+  await Ulaq.receipt({ nid: 'toString', status: 2 });
+  assert.equal(calls.length, 3);
+
+  // Recall payload helper recognizes both top-level and nested data blocks.
+  assert.equal(Ulaq.isRecallPayload({ ulaq_action: 'cancel' }), true);
+  assert.equal(Ulaq.isRecallPayload({ data: { ulaq_action: ' CANCEL ' } }), true);
+  assert.equal(Ulaq.isRecallPayload({ data: { nid: 'n-1' } }), false);
+  assert.equal(Ulaq.isRecallPayload(null), false);
 });
 
 test('inbox parses both items object envelope and bare list', async () => {

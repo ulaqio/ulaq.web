@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- **Breaking (TypeScript):** Renamed exported inbox interfaces to `UlaqInboxItem` and `UlaqInboxNotification` to prevent symbol collisions in host codebases.
+- Added `Ulaq.isRecallPayload(payload)` helper for silent notification recall payloads (`ulaq_action=cancel`).
+- Aligned `nid` validation (`^[A-Za-z0-9._:-]{1,128}$`, rejecting `.` and `..`), URL-encoded `projectId` in requests while keeping canonical `nid` path signing, and switched in-memory dedup maps to null-prototype objects.
+
 ## 1.2.0
 
 - Added 48-hour persistent client-side receipt deduplication (`ulaq.sent_receipts` with in-memory fallback for Service Workers) and in-flight pending-queue guarding so duplicate `delivered`/`opened` calls are suppressed cleanly.

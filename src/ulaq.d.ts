@@ -42,17 +42,17 @@ export interface UlaqTopicOptions {
   topic: string;
 }
 
-export interface InboxNotification {
+export interface UlaqInboxNotification {
   title?: string;
   body?: string;
   image?: string;
 }
 
-export interface InboxItem {
+export interface UlaqInboxItem {
   nid: string;
   sentAt: string;
   topic?: string;
-  notification?: InboxNotification;
+  notification?: UlaqInboxNotification;
   data?: Record<string, unknown>;
 }
 
@@ -65,11 +65,12 @@ export interface UlaqClient {
   isTestDevice(): boolean;
   setTestDevice(enabled: boolean): Promise<unknown>;
   isFid(value: string): boolean;
+  isRecallPayload(payload: unknown): boolean;
   syncFid(fid: string): Promise<unknown>;
   syncRegistration(input?: string | UlaqHelloOptions): Promise<unknown>;
   hello(options?: UlaqHelloOptions): Promise<unknown>;
   receipt(options: UlaqReceiptOptions): Promise<unknown>;
-  inbox(): Promise<InboxItem[]>;
+  inbox(): Promise<UlaqInboxItem[]>;
   subscribe(options: UlaqTopicOptions): Promise<unknown>;
   unsubscribe(options: UlaqTopicOptions): Promise<unknown>;
 }

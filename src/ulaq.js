@@ -5,8 +5,9 @@ function createUlaq(root) {
   var sendBaseUrl = 'https://send.ulaq.io';
   var projectId = '';
   var statsKey = '';
-  var sdkVersion = '1.2.0';
+  var sdkVersion = '1.3.0';
   var fidPattern = /^(?:[A-Za-z0-9_-]{11}|[cdef][A-Za-z0-9_-]{21})$/;
+  var nidPattern = /^[A-Za-z0-9._:-]{1,128}$/;
   var isTestDeviceKey = 'ulaq.is_test_device';
   var isTestDeviceFlag = false;
   var userIdKey = 'ulaq.user_id';
@@ -95,12 +96,12 @@ function createUlaq(root) {
   var helloHashKey = 'ulaq.hello_hash';
   var helloSentAtKey = 'ulaq.hello_sent_at';
   var memoryPending = [];
-  var memorySentReceipts = {};
+  var memorySentReceipts = Object.create(null);
   var memoryHelloHash = '';
   var memoryHelloSentAt = 0;
   var inFlightHelloHash = '';
   var inFlightHelloPromise = null;
-  var scheduledKeys = {};
+  var scheduledKeys = Object.create(null);
   var retryAttempt = 0;
   var retryTimer = null;
 
@@ -340,10 +341,13 @@ function createUlaq(root) {
     } catch (error) {
       /* ServiceWorker or private mode */
     }
-    var out = {};
+    var out = Object.create(null);
     var keys = Object.keys(map);
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') {
+        continue;
+      }
       var ts = map[k];
       if (typeof ts === 'number' && ts > 0 && now - ts < pendingMaxAgeMs) {
         out[k] = ts;
@@ -365,14 +369,18 @@ function createUlaq(root) {
       });
       entries = entries.slice(0, maxSentReceipts);
     }
-    var next = {};
+    var next = Object.create(null);
     for (var i = 0; i < entries.length; i++) {
       next[entries[i][0]] = entries[i][1];
     }
     memorySentReceipts = next;
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(sentReceiptsKey, JSON.stringify(next));
+        var plain = {};
+        for (var j = 0; j < entries.length; j++) {
+          plain[entries[j][0]] = entries[j][1];
+        }
+        localStorage.setItem(sentReceiptsKey, JSON.stringify(plain));
       }
     } catch (error) {
       /* ServiceWorker or private mode */
@@ -441,24 +449,36 @@ function createUlaq(root) {
     }, delayMs);
   }
 
+  function isValidNid(value) {
+    var clean = trim(value);
+    return Boolean(clean) && clean !== '.' && clean !== '..' && nidPattern.test(clean);
+  }
+
   function sendPendingItem(item) {
-    if (item.kind === 'receipt' && item.nid && readSentReceipts()[item.nid + ':' + item.status]) {
-      removePending(item);
-      return Promise.resolve(null);
+    if (item.kind === 'receipt') {
+      if (!isValidNid(item.nid)) {
+        removePending(item);
+        return Promise.resolve(null);
+      }
+      if (readSentReceipts()[item.nid + ':' + item.status]) {
+        removePending(item);
+        return Promise.resolve(null);
+      }
     }
     var payload;
     var path;
     var keepalive = false;
+    var pidEnc = encodeURIComponent(projectId);
     if (item.kind === 'hello') {
       payload = deviceFields({ token: item.token });
-      path = '/' + projectId + '/hi';
+      path = '/' + pidEnc + '/hi';
     } else {
       payload = {
         clientId: clientId(),
         platform: 'web',
         status: item.status,
       };
-      path = '/' + projectId + '/n/' + item.nid;
+      path = '/' + pidEnc + '/n/' + item.nid;
       keepalive = true;
     }
     return post(statsBaseUrl, path, payload, { keepalive: keepalive }).then(
@@ -788,7 +808,7 @@ function createUlaq(root) {
       options = options || {};
       var nid = trim(options.nid);
       var status = options.status;
-      if (!nid || !/^[A-Za-z0-9_-]{1,128}$/.test(nid)) {
+      if (!isValidNid(nid)) {
         return Promise.reject(new Error('nid required'));
       }
       if (status !== 1 && status !== 2) {
@@ -812,7 +832,10 @@ function createUlaq(root) {
       requireInit();
       var id = clientId();
       var path =
-        '/' + projectId + '/notifications/inbox/' + encodeURIComponent(id);
+        '/' +
+        encodeURIComponent(projectId) +
+        '/notifications/inbox/' +
+        encodeURIComponent(id);
       return get(sendBaseUrl, path).then(function (body) {
         if (!body || body.status !== true) {
           throw new Error((body && body.message) || 'inbox failed');
@@ -828,6 +851,20 @@ function createUlaq(root) {
     },
 
     isFid: isFid,
+
+    isRecallPayload: function (payload) {
+      if (!payload || typeof payload !== 'object') {
+        return false;
+      }
+      var direct = trim(payload.ulaq_action).toLowerCase();
+      if (direct === 'cancel') {
+        return true;
+      }
+      if (payload.data && typeof payload.data === 'object') {
+        return trim(payload.data.ulaq_action).toLowerCase() === 'cancel';
+      }
+      return false;
+    },
 
     syncFid: function (fid) {
       var clean = trim(fid);
@@ -875,7 +912,7 @@ function createUlaq(root) {
     } else {
       body.token = reg;
     }
-    return post(statsBaseUrl, '/' + projectId + '/topic', body);
+    return post(statsBaseUrl, '/' + encodeURIComponent(projectId) + '/topic', body);
   }
 
   return Ulaq;

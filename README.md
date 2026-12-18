@@ -157,7 +157,7 @@ See ready-to-use files in [`examples/`](examples/).
 | `Ulaq.identify(userId)` | Binds browser install to `userId` (1..128 chars) and syncs `/hi`. |
 | `Ulaq.logout()` | Unlinks `userId` and syncs `/hi` with `"userId": ""`. |
 | `Ulaq.receipt({ nid, status })` | Reports `1` (delivered) or `2` (opened) receipt with `keepalive: true`. |
-| `Ulaq.inbox()` | Returns `Promise<InboxItem[]>` for the last 7 days. |
+| `Ulaq.inbox()` | Returns `Promise<UlaqInboxItem[]>` for the last 7 days. |
 | `Ulaq.setTestDevice(enabled)` | Toggles QA test-device grouping in Ulaq Console. |
 | `Ulaq.clientId()` / `Ulaq.userId()` | Returns persistent `clientId` / currently bound `userId`. |
 
